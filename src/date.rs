@@ -60,13 +60,28 @@ pub fn to_unix(t: SystemTime) -> i64 {
     }
 }
 
-/// Build a `SystemTime` from seconds relative to the Unix epoch.
-pub fn from_unix(secs: i64) -> SystemTime {
+/// Build a `SystemTime` from seconds relative to the Unix epoch, or `None` if the
+/// platform's `SystemTime` cannot represent it (e.g. Windows is limited to years 1601-30827).
+pub fn try_from_unix(secs: i64) -> Option<SystemTime> {
     if secs >= 0 {
-        UNIX_EPOCH + Duration::from_secs(secs as u64)
+        UNIX_EPOCH.checked_add(Duration::from_secs(secs as u64))
     } else {
-        UNIX_EPOCH - Duration::from_secs(secs.unsigned_abs())
+        UNIX_EPOCH.checked_sub(Duration::from_secs(secs.unsigned_abs()))
     }
+}
+
+/// Build a `SystemTime` from seconds relative to the Unix epoch.
+///
+/// # Panics
+///
+/// If the value is outside the platform's `SystemTime` range; see [`try_from_unix`].
+/// Parsers in this crate never panic and report such values as [`DateError`].
+pub fn from_unix(secs: i64) -> SystemTime {
+    try_from_unix(secs).expect("unix timestamp out of SystemTime range")
+}
+
+fn checked_time(secs: i64) -> Result<SystemTime, DateError> {
+    try_from_unix(secs).ok_or(DateError::new("out of range for this platform"))
 }
 
 // Howard Hinnant's civil date algorithms (public domain).
@@ -154,7 +169,7 @@ pub fn parse_sf_date(s: &str) -> Result<SystemTime, DateError> {
     let n: i64 = digits
         .parse()
         .map_err(|_| DateError::new("sf-date out of range"))?;
-    Ok(from_unix(if neg { -n } else { n }))
+    checked_time(if neg { -n } else { n })
 }
 
 fn num<T: std::str::FromStr>(s: &str, len: usize) -> Result<T, DateError> {
@@ -191,7 +206,7 @@ fn assemble(y: i64, m: u32, d: u32, tod: i64) -> Result<SystemTime, DateError> {
     if d == 0 || d > days_in_month(y, m) {
         return Err(DateError::new("day out of range"));
     }
-    Ok(from_unix(days_from_civil(y, m, d) * 86_400 + tod))
+    checked_time(days_from_civil(y, m, d) * 86_400 + tod)
 }
 
 /// Parse an HTTP-date. All three formats from RFC 9110 §5.6.7 are accepted:

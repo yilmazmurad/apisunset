@@ -12,7 +12,7 @@ mod layer;
 mod notice;
 mod policy;
 
-pub use date::{DateError, from_unix as unix, to_unix};
+pub use date::{DateError, from_unix as unix, to_unix, try_from_unix};
 #[cfg(feature = "tower")]
 pub use layer::{ResponseFuture, Rule, SunsetLayer, SunsetService};
 pub use notice::Notice;

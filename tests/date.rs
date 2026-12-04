@@ -105,3 +105,15 @@ fn error_is_displayable() {
     let e = parse_sf_date("nope").unwrap_err();
     assert!(e.to_string().starts_with("invalid date"));
 }
+
+#[test]
+fn huge_sf_date_is_an_error_or_value_never_a_panic() {
+    // 999,999,999,999,999 s is ~31.7 million years: unrepresentable on Windows,
+    // representable on Unix. Either way parsing untrusted input must not panic.
+    let r = parse_sf_date("@999999999999999");
+    if let Ok(t) = r {
+        assert_eq!(to_unix(t), 999_999_999_999_999);
+    }
+    let _ = parse_sf_date("@-999999999999999");
+    assert!(apisunset::try_from_unix(i64::MIN).is_none() || cfg!(not(windows)));
+}

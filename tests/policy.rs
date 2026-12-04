@@ -70,7 +70,7 @@ fn lifecycle_predicates() {
     assert!(p.is_deprecated(unix(1_688_169_599)));
     assert!(!p.is_sunset(unix(1_704_067_198)));
     assert!(p.is_sunset(unix(1_704_067_199)));
-    assert!(!Policy::new().is_sunset(unix(i64::MAX / 4)));
+    assert!(!Policy::new().is_sunset(unix(4_000_000_000)));
     assert_eq!(p.links().len(), 2);
     assert_eq!(p.deprecation(), Some(unix(1_688_169_599)));
     assert_eq!(p.sunset(), Some(unix(1_704_067_199)));
